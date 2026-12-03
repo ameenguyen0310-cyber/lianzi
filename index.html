@@ -1,0 +1,999 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chinese Character Writing Practice</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f0f4f8;
+    color: #243348;
+    margin: 0;
+    padding: 20px;
+}
+
+.container {
+    max-width: 850px;
+    margin: auto;
+}
+
+h1 {
+    text-align: center;
+    color: #234b70;
+}
+
+.subtitle {
+    text-align: center;
+    color: #64748b;
+}
+
+.card {
+    background: white;
+    padding: 30px;
+    border-radius: 18px;
+    margin-top: 20px;
+    box-shadow: 0 4px 20px #00000009;
+    text-align: center;
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+button, select, input {
+    font-size: 15px;
+    padding: 12px 16px;
+    border: 1px solid #d1d9e2;
+    border-radius: 8px;
+    background: white;
+}
+
+button {
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+button:hover {
+    background: #e8eff7;
+}
+
+button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.primary {
+    background: #2563eb;
+    color: white;
+    border: none;
+}
+
+.primary:hover {
+    background: #1d4ed8;
+}
+
+.correct {
+    background: #e5f5e9;
+    color: #15803d;
+}
+
+.incorrect {
+    background: #fee8e8;
+    color: #b91c1c;
+}
+
+#pinyin {
+    font-size: 42px;
+    font-weight: bold;
+    color: #234b70;
+    margin: 30px 0;
+}
+
+#writingArea {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 25px 0;
+}
+
+canvas {
+    width: 110px;
+    height: 110px;
+    border: 1px solid #94a3b8;
+    background: white;
+    touch-action: none;
+}
+
+#answer {
+    font-size: 48px;
+    color: #15803d;
+    min-height: 65px;
+    margin: 15px 0;
+}
+
+#feedback {
+    min-height: 24px;
+    font-weight: bold;
+    margin: 10px;
+}
+
+#counter {
+    color: #64748b;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 20px 0;
+}
+
+.stat {
+    background: white;
+    padding: 18px;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.stat strong {
+    display: block;
+    font-size: 28px;
+    margin-bottom: 5px;
+}
+
+progress {
+    width: 100%;
+    height: 12px;
+    accent-color: #2563eb;
+}
+
+#typedAnswer {
+    width: 250px;
+    max-width: 100%;
+    text-align: center;
+    font-size: 22px;
+}
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 15px;
+}
+
+@media (max-width: 600px) {
+    body { padding: 12px; }
+    .card { padding: 18px; }
+    canvas { width: 85px; height: 85px; }
+    #pinyin { font-size: 32px; }
+    h1 { font-size: 25px; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>Chinese Character Writing Practice</h1>
+
+<p class="subtitle">
+    Read the pinyin and write the Chinese characters from memory.
+</p>
+
+<div class="toolbar">
+    <select id="lesson">
+        <option value="all">All vocabulary</option>
+        <option value="wrong">Review mistakes</option>
+        <option value="unlearned">Not reviewed</option>
+    </select>
+
+    <button onclick="shuffleWords()">Shuffle</button>
+    <button onclick="resetProgress()">Reset progress</button>
+</div>
+
+<div class="stats">
+    <div class="stat">
+        <strong id="correctCount" style="color:#15803d">0</strong>
+        Correct
+    </div>
+
+    <div class="stat">
+        <strong id="wrongCount" style="color:#dc2626">0</strong>
+        Incorrect
+    </div>
+
+    <div class="stat">
+        <strong id="remainingCount">242</strong>
+        Not reviewed
+    </div>
+</div>
+
+<progress id="progressBar" value="0" max="242"></progress>
+
+<div class="card">
+
+    <div id="counter"></div>
+
+    <div id="pinyin"></div>
+
+    <p class="subtitle">Write the Chinese characters below.</p>
+
+    <div id="writingArea"></div>
+
+    <button onclick="clearWriting()">Clear writing</button>
+
+    <p>Or type your answer:</p>
+
+    <input
+        id="typedAnswer"
+        placeholder="Chinese characters"
+        autocomplete="off"
+    >
+
+    <button onclick="checkAnswer()">Check</button>
+
+    <div class="controls">
+        <button class="primary" onclick="showAnswer()">
+            Show answer
+        </button>
+    </div>
+
+    <div id="answer"></div>
+    <div id="feedback"></div>
+
+    <div class="controls">
+        <button id="correctButton"
+                class="correct"
+                onclick="markWord(true)"
+                disabled>
+            ✓ Correct
+        </button>
+
+        <button id="incorrectButton"
+                class="incorrect"
+                onclick="markWord(false)"
+                disabled>
+            ✗ Incorrect
+        </button>
+    </div>
+
+    <div class="controls">
+        <button onclick="previousWord()">← Previous</button>
+        <button onclick="nextWord()">Next →</button>
+    </div>
+
+</div>
+
+<p class="subtitle">
+    Pinyin only · Handwriting practice · No audio
+</p>
+
+</div>
+
+<script>
+
+const lessons = [
+
+/* Slide 1 */
+[
+["心态","xīntài"],
+["超越","chāoyuè"],
+["稳健","wěnjiàn"],
+["泡沫","pàomò"],
+["新大陆","xīn dàlù"],
+["新生代","xīnshēngdài"],
+["骑士","qíshì"],
+["大亨","dàhēng"],
+["聚沙成塔","jù shā chéng tǎ"],
+["大有人在","dà yǒu rén zài"]
+],
+
+/* Slide 2 */
+[
+["外星人","wàixīngrén"],
+["入侵","rùqīn"],
+["世俗","shìsú"],
+["流言","liúyán"],
+["精英","jīngyīng"],
+["陷入","xiànrù"],
+["风暴","fēngbào"],
+["扭曲","niǔqū"],
+["考证","kǎozhèng"],
+["源头","yuántóu"],
+["喷嚏","pēntì"]
+],
+
+/* Slide 3 */
+[
+["伪装","wěizhuāng"],
+["异性","yìxìng"],
+["大摇大摆","dà yáo dà bǎi"],
+["展示","zhǎnshì"],
+["取笑","qǔxiào"],
+["超脱","chāotuō"],
+["失控","shīkòng"],
+["自生自灭","zì shēng zì miè"]
+],
+
+/* Slide 4 */
+[
+["实力","shílì"],
+["角力","juélì"],
+["排名","páimíng"],
+["大都市","dà dūshì"],
+["全球化","quánqiúhuà"],
+["热门","rèmén"],
+["话题","huàtí"],
+["明星","míngxīng"],
+["轰动","hōngdòng"],
+["借机","jièjī"],
+["标榜","biāobǎng"],
+["无一例外","wú yī lì wài"],
+["直辖市","zhíxiáshì"],
+["省会","shěnghuì"],
+["半壁江山","bàn bì jiāng shān"]
+],
+
+/* Slide 5 */
+[
+["金融","jīnróng"],
+["枢纽","shūniǔ"],
+["平台","píngtái"],
+["薪酬","xīnchóu"],
+["增长率","zēngzhǎnglǜ"],
+["优惠","yōuhuì"],
+["潜力","qiánlì"],
+["流域","liúyù"],
+["版图","bǎntú"],
+["崛起","juéqǐ"]
+],
+
+/* Slide 6 */
+[
+["指数","zhǐshù"],
+["景观","jǐngguān"],
+["航运","hángyùn"],
+["高科技","gāokējì"],
+["信誉","xìnyù"],
+["操守","cāoshǒu"],
+["规范","guīfàn"],
+["个体经济","gètǐ jīngjì"],
+["创业","chuàngyè"],
+["精明","jīngmíng"],
+["务实","wùshí"],
+["效益","xiàoyì"],
+["价值","jiàzhí"],
+["取向","qǔxiàng"],
+["替代","tìdài"],
+["审批","shěnpī"]
+],
+
+/* Slide 7 */
+[
+["群体","qúntǐ"],
+["户口","hùkǒu"],
+["所有制","suǒyǒuzhì"],
+["停滞","tíngzhì"],
+["藩篱","fānlí"],
+["接轨","jiēguǐ"],
+["开工","kāigōng"],
+["巨变","jùbiàn"],
+["历程","lìchéng"],
+["攀升","pānshēng"],
+["翻天覆地","fān tiān fù dì"],
+["艰苦朴素","jiān kǔ pǔ sù"]
+],
+
+/* Slide 8 */
+[
+["缝纫机","féngrènjī"],
+["缝补","féngbǔ"],
+["音响","yīnxiǎng"],
+["别墅","biéshù"],
+["档次","dàngcì"],
+["时尚","shíshàng"],
+["品位","pǐnwèi"],
+["艰苦朴素","jiān kǔ pǔ sù"],
+["发奋图强","fā fèn tú qiáng"],
+["与众不同","yǔ zhòng bù tóng"],
+["传媒","chuánméi"],
+["接轨","jiēguǐ"]
+],
+
+/* Slide 9 */
+[
+["自立自强","zì lì zì qiáng"],
+["发奋","fāfèn"],
+["反省","fǎnxǐng"],
+["反思","fǎnsī"],
+["审视","shěnshì"],
+["本土","běntǔ"],
+["疆土","jiāngtǔ"],
+["土著","tǔzhù"],
+["推行","tuīxíng"],
+["扩展","kuòzhǎn"],
+["强劲","qiángjìng"],
+["局限","júxiàn"],
+["弊病","bìbìng"],
+["格格不入","gé gé bù rù"]
+],
+
+/* Slide 10 */
+[
+["刻不容缓","kè bù róng huǎn"],
+["风马牛不相及","fēng mǎ niú bù xiāng jí"],
+["连锁反应","liánsuǒ fǎnyìng"],
+["趋势","qūshì"],
+["揭示","jiēshì"],
+["生态","shēngtài"],
+["降水量","jiàngshuǐliàng"],
+["罕见","hǎnjiàn"],
+["关联","guānlián"],
+["陈旧","chénjiù"],
+["纵横","zònghéng"]
+],
+
+/* Slide 11 */
+[
+["无米之炊","wú mǐ zhī chuī"],
+["恶性循环","èxìng xúnhuán"],
+["不堪设想","bù kān shè xiǎng"],
+["危言耸听","wēi yán sǒng tīng"],
+["巧合","qiǎohé"],
+["涵养","hányǎng"],
+["潜在","qiánzài"],
+["补给","bǔjǐ"],
+["流失","liúshī"],
+["地层","dìcéng"],
+["层面","céngmiàn"],
+["塌陷","tāxiàn"],
+["枯竭","kūjié"]
+],
+
+/* Slide 12 */
+[
+["正统","zhèngtǒng"],
+["自居","zìjū"],
+["演变","yǎnbiàn"],
+["范畴","fànchóu"],
+["典籍","diǎnjí"],
+["风采","fēngcǎi"],
+["主次分明","zhǔ cì fēn míng"],
+["炎黄子孙","yán huáng zǐ sūn"],
+["华夏儿女","huá xià ér nǚ"],
+["博大精深","bó dà jīng shēn"],
+["山水风情","shānshuǐ fēngqíng"],
+["乡土文化","xiāngtǔ wénhuà"],
+["口耳相传","kǒu ěr xiāng chuán"]
+],
+
+/* Slide 13 */
+[
+["辽阔","liáokuò"],
+["地域","dìyù"],
+["秀才","xiùcai"],
+["精髓","jīngsuǐ"],
+["神韵","shényùn"],
+["惬意","qièyì"],
+["神仙","shénxiān"],
+["境界","jìngjiè"],
+["安详","ānxiáng"],
+["宁静","níngjìng"],
+["乐趣","lèqù"],
+["真相","zhēnxiàng"],
+["丰富多彩","fēng fù duō cǎi"],
+["气定神闲","qì dìng shén xián"],
+["荣辱不惊","róng rǔ bù jīng"],
+["言传身教","yán chuán shēn jiào"]
+],
+
+/* Slide 14 */
+[
+["掺杂","chānzá"],
+["编纂","biānzuǎn"],
+["躲藏","duǒcáng"],
+["部落","bùluò"],
+["迁移","qiānyí"],
+["决战","juézhàn"],
+["发源","fāyuán"],
+["归服","guīfú"],
+["脚踏实地","jiǎo tà shí dì"],
+["故技重演","gù jì chóng yǎn"],
+["不合时宜","bù hé shí yí"],
+["天灾人祸","tiān zāi rén huò"],
+["从何而来","cóng hé ér lái"]
+],
+
+/* Slide 15 */
+[
+["营建","yíngjiàn"],
+["融合","rónghé"],
+["频率","pínlǜ"],
+["取代","qǔdài"],
+["论证","lùnzhèng"],
+["繁杂","fánzá"],
+["学术专著","xuéshù zhuānzhù"],
+["文人学者","wénrén xuézhě"]
+],
+
+/* Slide 16 */
+[
+["借鉴","jièjiàn"],
+["理念","lǐniàn"],
+["毅然","yìrán"],
+["升华","shēnghuá"],
+["人格","réngé"],
+["归宿","guīsù"],
+["阐发","chǎnfā"],
+["结晶","jiéjīng"],
+["内在关系","nèizài guānxì"]
+],
+
+/* Slide 17 */
+[
+["坐标","zuòbiāo"],
+["糟粕","zāopò"],
+["探讨","tàntǎo"],
+["哲理","zhélǐ"],
+["高度","gāodù"],
+["源泉","yuánquán"],
+["认知","rènzhī"],
+["伦理","lúnlǐ"],
+["价值取向","jiàzhí qǔxiàng"],
+["多元文化","duōyuán wénhuà"],
+["各不相同","gè bù xiāng tóng"],
+["延年益寿","yán nián yì shòu"],
+["至善至美","zhì shàn zhì měi"]
+],
+
+/* Slide 18 */
+[
+["气质","qìzhì"],
+["品格","pǐngé"],
+["见地","jiàndì"],
+["晚年","wǎnnián"],
+["弟子","dìzǐ"],
+["格言","géyán"],
+["贫苦","pínkǔ"],
+["安贫乐道","ān pín lè dào"],
+["反躬自省","fǎn gōng zì xǐng"],
+["知足常乐","zhī zú cháng lè"],
+["少私寡欲","shǎo sī guǎ yù"],
+["刚毅进取","gāng yì jìn qǔ"],
+["自强不息","zì qiáng bù xī"],
+["自古以来","zì gǔ yǐ lái"]
+],
+
+/* Slide 19 */
+[
+["安乐死","ānlèsǐ"],
+["不治之症","bù zhì zhī zhèng"],
+["人道","réndào"],
+["谋杀","móushā"],
+["案情","ànqíng"],
+["解脱","jiětuō"],
+["良知","liángzhī"],
+["拖累","tuōlěi"],
+["寻求","xúnqiú"],
+["表决","biǎojué"],
+["肾","shèn"],
+["透析","tòuxī"],
+["求助信","qiúzhùxìn"]
+],
+
+/* Slide 20 */
+[
+["人道主义","réndào zhǔyì"],
+["公民","gōngmín"],
+["职责","zhízé"],
+["立法","lìfǎ"],
+["官司","guānsi"],
+["制裁","zhìcái"],
+["通行","tōngxíng"],
+["默认","mòrèn"],
+["杜绝","dùjué"],
+["履行","lǚxíng"],
+["眷恋","juànliàn"],
+["救死扶伤","jiù sǐ fú shāng"],
+["死去活来","sǐ qù huó lái"]
+]
+
+];
+
+/* Remove duplicate vocabulary */
+
+const vocabulary = Array.from(
+    new Map(
+        lessons.flat().map(word => [word[0], word])
+    ).values()
+);
+
+const TOTAL = vocabulary.length;
+const $ = id => document.getElementById(id);
+
+let words = [...vocabulary];
+let currentIndex = 0;
+let progress = {};
+
+try {
+    progress = JSON.parse(
+        localStorage.getItem("hanziWritingProgress") || "{}"
+    );
+} catch {
+    progress = {};
+}
+
+/* Lesson selector */
+
+lessons.forEach((lesson, index) => {
+    const option = document.createElement("option");
+    option.value = index;
+    option.textContent =
+        `Slide ${index + 1} (${lesson.length} words)`;
+
+    $("lesson").appendChild(option);
+});
+
+$("lesson").addEventListener("change", changeLesson);
+
+function changeLesson() {
+
+    const selected = $("lesson").value;
+
+    if (selected === "all") {
+        words = [...vocabulary];
+    } else if (selected === "wrong") {
+        words = vocabulary.filter(
+            word => progress[word[0]] === "wrong"
+        );
+    } else if (selected === "unlearned") {
+        words = vocabulary.filter(
+            word => !progress[word[0]]
+        );
+    } else {
+        words = [...lessons[Number(selected)]];
+    }
+
+    currentIndex = 0;
+    displayWord();
+}
+
+/* Progress */
+
+function updateProgress() {
+
+    const correct = vocabulary.filter(
+        word => progress[word[0]] === "correct"
+    ).length;
+
+    const wrong = vocabulary.filter(
+        word => progress[word[0]] === "wrong"
+    ).length;
+
+    $("correctCount").textContent = correct;
+    $("wrongCount").textContent = wrong;
+
+    $("remainingCount").textContent =
+        TOTAL - correct - wrong;
+
+    $("progressBar").max = TOTAL;
+    $("progressBar").value = correct;
+
+    try {
+        localStorage.setItem(
+            "hanziWritingProgress",
+            JSON.stringify(progress)
+        );
+    } catch {}
+}
+
+/* Create handwriting grid */
+
+function createCanvas() {
+
+    const canvas = document.createElement("canvas");
+
+    canvas.width = 240;
+    canvas.height = 240;
+
+    const ctx = canvas.getContext("2d");
+
+    function drawGrid() {
+
+        ctx.clearRect(0, 0, 240, 240);
+
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([6, 6]);
+
+        ctx.beginPath();
+
+        ctx.moveTo(120, 0);
+        ctx.lineTo(120, 240);
+
+        ctx.moveTo(0, 120);
+        ctx.lineTo(240, 120);
+
+        ctx.moveTo(0, 0);
+        ctx.lineTo(240, 240);
+
+        ctx.moveTo(240, 0);
+        ctx.lineTo(0, 240);
+
+        ctx.stroke();
+        ctx.setLineDash([]);
+    }
+
+    drawGrid();
+
+    canvas.clearGrid = drawGrid;
+
+    let drawing = false;
+
+    function getPosition(event) {
+
+        const rect = canvas.getBoundingClientRect();
+
+        return {
+            x: (event.clientX - rect.left)
+                * canvas.width / rect.width,
+
+            y: (event.clientY - rect.top)
+                * canvas.height / rect.height
+        };
+    }
+
+    canvas.addEventListener("pointerdown", event => {
+
+        event.preventDefault();
+
+        drawing = true;
+
+        canvas.setPointerCapture(event.pointerId);
+
+        const point = getPosition(event);
+
+        ctx.beginPath();
+        ctx.strokeStyle = "#172033";
+        ctx.lineWidth = 6;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        ctx.moveTo(point.x, point.y);
+        ctx.lineTo(point.x + 0.1, point.y + 0.1);
+        ctx.stroke();
+    });
+
+    canvas.addEventListener("pointermove", event => {
+
+        if (!drawing) return;
+
+        const point = getPosition(event);
+
+        ctx.lineTo(point.x, point.y);
+        ctx.stroke();
+    });
+
+    canvas.addEventListener("pointerup", () => {
+        drawing = false;
+    });
+
+    canvas.addEventListener("pointercancel", () => {
+        drawing = false;
+    });
+
+    return canvas;
+}
+
+/* Display pinyin only */
+
+function displayWord() {
+
+    $("answer").textContent = "";
+    $("feedback").textContent = "";
+    $("typedAnswer").value = "";
+
+    $("correctButton").disabled = true;
+    $("incorrectButton").disabled = true;
+
+    $("writingArea").replaceChildren();
+
+    if (words.length === 0) {
+
+        $("counter").textContent = "0 words";
+        $("pinyin").textContent = "No words to review";
+
+        updateProgress();
+        return;
+    }
+
+    const word = words[currentIndex];
+
+    $("counter").textContent =
+        `Word ${currentIndex + 1} of ${words.length}`;
+
+    $("pinyin").textContent = word[1];
+
+    for (const character of word[0]) {
+        $("writingArea").appendChild(createCanvas());
+    }
+
+    updateProgress();
+}
+
+/* Clear handwriting */
+
+function clearWriting() {
+
+    document.querySelectorAll("canvas").forEach(canvas => {
+        canvas.clearGrid();
+    });
+
+    $("typedAnswer").value = "";
+}
+
+/* Reveal Chinese characters */
+
+function showAnswer() {
+
+    if (!words.length) return;
+
+    $("answer").textContent = words[currentIndex][0];
+
+    $("correctButton").disabled = false;
+    $("incorrectButton").disabled = false;
+}
+
+/* Check typed answer */
+
+function checkAnswer() {
+
+    if (!words.length) return;
+
+    const input = $("typedAnswer")
+        .value.trim().replace(/\s/g, "");
+
+    if (!input) {
+
+        $("feedback").textContent =
+            "Please type your answer or use Show answer.";
+
+        return;
+    }
+
+    const word = words[currentIndex][0];
+
+    showAnswer();
+
+    if (input === word) {
+
+        $("feedback").textContent = "✓ Correct!";
+        $("feedback").style.color = "#15803d";
+        progress[word] = "correct";
+
+    } else {
+
+        $("feedback").textContent =
+            "✗ Incorrect. Compare your answer.";
+
+        $("feedback").style.color = "#dc2626";
+        progress[word] = "wrong";
+    }
+
+    updateProgress();
+}
+
+/* Self-assessment for handwritten answers */
+
+function markWord(isCorrect) {
+
+    if (!words.length) return;
+
+    const word = words[currentIndex][0];
+
+    progress[word] = isCorrect ? "correct" : "wrong";
+
+    updateProgress();
+
+    if (currentIndex < words.length - 1) {
+
+        currentIndex++;
+        displayWord();
+
+    } else {
+
+        $("feedback").textContent =
+            "Practice completed! Review your mistakes.";
+
+        $("feedback").style.color = "#2563eb";
+    }
+}
+
+/* Navigation */
+
+function nextWord() {
+
+    if (currentIndex < words.length - 1) {
+        currentIndex++;
+        displayWord();
+    }
+}
+
+function previousWord() {
+
+    if (currentIndex > 0) {
+        currentIndex--;
+        displayWord();
+    }
+}
+
+/* Random order */
+
+function shuffleWords() {
+
+    for (let i = words.length - 1; i > 0; i--) {
+
+        const j = Math.floor(Math.random() * (i + 1));
+
+        [words[i], words[j]] = [words[j], words[i]];
+    }
+
+    currentIndex = 0;
+    displayWord();
+}
+
+/* Reset */
+
+function resetProgress() {
+
+    if (confirm("Reset all learning progress?")) {
+
+        progress = {};
+        $("lesson").value = "all";
+
+        changeLesson();
+        updateProgress();
+    }
+}
+
+/* Keyboard shortcuts */
+
+$("typedAnswer").addEventListener("keydown", event => {
+
+    if (event.key === "Enter" && !event.isComposing) {
+        checkAnswer();
+    }
+});
+
+document.addEventListener("keydown", event => {
+
+    if (
+        event.target.tagName === "INPUT" ||
+        event.target.tagName === "SELECT" ||
+        event.target.tagName === "BUTTON"
+    ) return;
+
+    if (event.key === "ArrowRight") nextWord();
+    if (event.key === "ArrowLeft") previousWord();
+
+    if (event.code === "Space") {
+        event.preventDefault();
+        showAnswer();
+    }
+});
+
+displayWord();
+
+</script>
+</body>
+</html>
